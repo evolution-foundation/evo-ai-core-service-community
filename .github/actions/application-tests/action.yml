@@ -1,0 +1,34 @@
+name: Application Tests
+description: >-
+  go build plus the whole go test suite, integration tests included; a skipped
+  test fails. Postgres is a service of the calling job.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
+      with:
+        # setup-go only parses go.mod here; both modfiles pin the same toolchain.
+        go-version-file: go.mod
+        cache-dependency-path: go.community.sum
+
+    # Same modfile as the image build (Dockerfile).
+    - name: Build
+      shell: bash
+      run: go build -modfile=go.community.mod ./...
+
+    - name: Test
+      shell: bash
+      run: |
+        set -o pipefail
+        go test -modfile=go.community.mod -tags integration -v ./... 2>&1 | tee go-test.log
+
+    # An integration test skips itself when its database is missing; that is a
+    # test that did not run.
+    - name: Fail on skipped tests
+      shell: bash
+      run: |
+        if grep -E '^[[:space:]]*--- SKIP' go-test.log; then
+          echo "::error::Skipped tests count as failures (listed above)."
+          exit 1
+        fi
