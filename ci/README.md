@@ -89,7 +89,7 @@ approval, and only admins can merge. `v*` tags cannot be moved or deleted.
 ## Running locally
 
 ```
-cp go.community.mod go.mod && cp go.community.sum go.sum && golangci-lint run ./...   # then git checkout go.mod go.sum
+cp go.community.mod go.mod && cp go.community.sum go.sum; golangci-lint run ./...; git checkout go.mod go.sum
 EVO_TENANT_TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/evo_core_test?sslmode=disable \
   go test -modfile=go.community.mod -tags integration -count=1 -v ./...   # needs a Postgres superuser
 docker build -t evo-core-smoke:ci . && \
