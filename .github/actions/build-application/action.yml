@@ -42,7 +42,8 @@ runs:
           state=$(docker inspect --format='{{.State.Status}}' "$cid" 2>/dev/null || echo "starting")
           body=$(curl -fsS http://localhost:15555/ready 2>/dev/null || true)
           echo "[$i/36] evo-core state=$state ready=${body:-none}"
-          if echo "$body" | grep -q '"status":"healthy"'; then exit 0; fi
+          # The overall status, not a component's: degraded also answers 200.
+          if [ "$(echo "$body" | jq -r '.data.status' 2>/dev/null)" = healthy ]; then exit 0; fi
           if [ "$state" = "exited" ] || [ "$state" = "dead" ] || [ "$state" = "restarting" ]; then
             echo "::error::container crashed (state=$state)"
             docker compose -f docker-compose.smoke-fresh.yml logs evo-core 2>&1 | tail -50
@@ -60,7 +61,7 @@ runs:
       run: |
         # `{ ...; exit 1; }`, not a subshell: a subshell exit does not stop the step.
         body=$(curl -fsS http://localhost:15555/health) || { echo "::error::/health failed: the app did not boot"; exit 1; }
-        echo "$body" | grep -q '"status":"healthy"' || { echo "::error::/health does not report status:healthy (body=$body)"; exit 1; }
+        [ "$(echo "$body" | jq -r '.data.status')" = healthy ] || { echo "::error::/health does not report status healthy (body=$body)"; exit 1; }
         # /ready only pings the database, so the migrations are read from their table.
         latest=$(ls migrations/*.up.sql | sed 's|.*/0*\([0-9]*\)_.*|\1|' | sort -n | tail -1)
         applied=$(docker compose -f docker-compose.smoke-fresh.yml exec -T postgres \

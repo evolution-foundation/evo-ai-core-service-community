@@ -17,11 +17,12 @@ runs:
       shell: bash
       run: go build -modfile=go.community.mod ./...
 
+    # -count=1: a cached result would pass without touching this run's database.
     - name: Test
       shell: bash
       run: |
         set -o pipefail
-        go test -modfile=go.community.mod -tags integration -v ./... 2>&1 | tee go-test.log
+        go test -modfile=go.community.mod -tags integration -count=1 -v ./... 2>&1 | tee go-test.log
 
     # An integration test skips itself when its database is missing; that is a
     # test that did not run.
