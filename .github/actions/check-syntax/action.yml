@@ -1,0 +1,25 @@
+name: Check Syntax
+description: golangci-lint against the debt frozen in .golangci.yml; any issue outside it fails.
+
+runs:
+  using: composite
+  steps:
+    # golangci-lint cannot load packages with GOFLAGS=-modfile, so the community
+    # modfile replaces go.mod in this throwaway checkout (go.mod points the
+    # enterprise SDK to a sibling checkout that does not exist in CI).
+    - name: Use the community modfile
+      shell: bash
+      run: |
+        cp go.community.mod go.mod
+        cp go.community.sum go.sum
+
+    - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: go.sum
+
+    - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      with:
+        version: v2.15.0
+        problem-matchers: true
+        args: --max-issues-per-linter=0 --max-same-issues=0
