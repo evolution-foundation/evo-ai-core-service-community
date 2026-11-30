@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Lints the working tree as Check Syntax does. golangci-lint cannot load
+# packages with -modfile, so it runs on a temporary copy where the community
+# modfile is go.mod; this checkout's go.mod and go.sum are never touched.
+set -euo pipefail
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+tar --exclude=./.git -cf - . | tar -xf - -C "$tmp"
+cp go.community.mod "$tmp/go.mod"
+cp go.community.sum "$tmp/go.sum"
+
+cd "$tmp"
+golangci-lint run "$@" ./...
