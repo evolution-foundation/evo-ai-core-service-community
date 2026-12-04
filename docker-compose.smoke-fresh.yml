@@ -1,0 +1,38 @@
+# Smoke: the image under test (SMOKE_IMAGE) on a clean database.
+#
+# CI sets SMOKE_IMAGE to the image built from the commit; the published :latest
+# is only the default for a manual run. Passes when the migrations are applied
+# and /ready reports healthy.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evo
+      POSTGRES_PASSWORD: evo
+      POSTGRES_DB: evo_core_smoke
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evo -d evo_core_smoke"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  evo-core:
+    image: ${SMOKE_IMAGE:-evoapicloud/evo-ai-core-service-community:latest}
+    depends_on:
+      postgres: { condition: service_healthy }
+    # .env.example has every variable the boot requires; only the database changes.
+    env_file:
+      - .env.example
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: evo
+      DB_PASSWORD: evo
+      DB_NAME: evo_core_smoke
+      DB_SSLMODE: disable
+    ports:
+      # Loopback only: the keys in .env.example are public.
+      - "127.0.0.1:15555:5555"
+    # No `command:`: the image starts as published, with its CMD (entrypoint.sh
+    # applies the migrations, then starts the app).
